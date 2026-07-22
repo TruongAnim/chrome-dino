@@ -347,6 +347,11 @@ class Game {
     this.obstacles = [];
     this.spawner = new ObstacleSpawner();
 
+    this.score = 0;
+    this.elapsedRunning = 0;
+    this.lastScoreMilestone = 0;
+    this.sound = { playJump() {}, playScore() {}, playHit() {}, ensureContext() {} };
+
     this.loop = this.loop.bind(this);
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
     window.addEventListener('keyup', (e) => this.handleKeyUp(e));
@@ -371,6 +376,9 @@ class Game {
 
   update(dt) {
     if (this.state === STATE_RUNNING) {
+      this.elapsedRunning += dt;
+      this.speed = Math.min(MAX_SPEED, BASE_SPEED + this.elapsedRunning * SPEED_ACCEL_PER_SEC);
+
       this.ground.update(dt, this.speed);
 
       this.clouds.forEach((cloud) => cloud.update(dt, this.speed));
@@ -379,7 +387,7 @@ class Game {
         this.clouds.push(new Cloud(WIDTH + Math.random() * 100, 15 + Math.random() * 40));
       }
 
-      this.spawner.update(dt, this.speed, this.score || 0, this.obstacles);
+      this.spawner.update(dt, this.speed, this.score, this.obstacles);
       this.obstacles.forEach((obstacle) => obstacle.update(dt, this.speed));
       this.obstacles = this.obstacles.filter((obstacle) => !obstacle.isOffscreen());
 
@@ -391,6 +399,13 @@ class Game {
           this.gameOver();
           break;
         }
+      }
+
+      this.score += (this.speed * dt) / SCORE_DISTANCE_DIVISOR;
+      const currentMilestone = Math.floor(this.score / 100);
+      if (currentMilestone > this.lastScoreMilestone) {
+        this.lastScoreMilestone = currentMilestone;
+        this.sound.playScore();
       }
     }
   }
@@ -441,6 +456,10 @@ class Game {
     this.dino.reset();
     this.obstacles = [];
     this.spawner.reset();
+    this.score = 0;
+    this.elapsedRunning = 0;
+    this.lastScoreMilestone = 0;
+    this.speed = BASE_SPEED;
     this.state = STATE_RUNNING;
   }
 
@@ -476,6 +495,12 @@ class Game {
     this.ground.draw(ctx, this.isNight);
     this.obstacles.forEach((obstacle) => obstacle.draw(ctx, this.isNight));
     this.dino.draw(ctx, this.isNight);
+
+    ctx.fillStyle = this.isNight ? '#ffffff' : '#535353';
+    ctx.font = '12px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(Math.floor(this.score)).padStart(5, '0'), WIDTH - 10, 20);
+    ctx.textAlign = 'left';
 
     if (this.state === STATE_WAITING) {
       ctx.fillStyle = this.isNight ? '#ffffff' : '#535353';
