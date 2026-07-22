@@ -1,0 +1,31 @@
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Courier New', Courier, monospace;
+  overscroll-behavior: none;
+}
+
+#game-container {
+  width: 100%;
+  max-width: 600px;
+  padding: 16px;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #535353;
+  image-rendering: pixelated;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
