@@ -43,9 +43,37 @@ class Sound {
 
 // ===== Ground =====
 class Ground {
-  constructor() {}
-  update(dt, speed) {}
-  draw(ctx, isNight) {}
+  constructor() {
+    this.tileWidth = 40;
+    this.offset = 0;
+  }
+
+  update(dt, speed) {
+    this.offset -= speed * dt;
+    if (this.offset <= -this.tileWidth) {
+      this.offset += this.tileWidth;
+    }
+  }
+
+  draw(ctx, isNight) {
+    ctx.strokeStyle = isNight ? '#ffffff' : '#535353';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    ctx.lineTo(WIDTH, GROUND_Y);
+    ctx.stroke();
+
+    for (let x = this.offset; x < WIDTH; x += this.tileWidth) {
+      ctx.beginPath();
+      ctx.moveTo(x + 6, GROUND_Y);
+      ctx.lineTo(x + 10, GROUND_Y + 3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 20, GROUND_Y);
+      ctx.lineTo(x + 24, GROUND_Y - 2);
+      ctx.stroke();
+    }
+  }
 }
 
 // ===== Cloud =====
@@ -110,6 +138,9 @@ class Game {
     this.lastTimestamp = null;
     this.isNight = false;
 
+    this.ground = new Ground();
+    this.speed = BASE_SPEED;
+
     this.loop = this.loop.bind(this);
   }
 
@@ -130,18 +161,16 @@ class Game {
     requestAnimationFrame(this.loop);
   }
 
-  update(dt) {}
+  update(dt) {
+    this.ground.update(dt, this.speed);
+  }
 
   draw() {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = this.isNight ? '#000000' : '#ffffff';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.strokeStyle = this.isNight ? '#ffffff' : '#535353';
-    ctx.beginPath();
-    ctx.moveTo(0, GROUND_Y);
-    ctx.lineTo(WIDTH, GROUND_Y);
-    ctx.stroke();
+    this.ground.draw(ctx, this.isNight);
   }
 }
 
