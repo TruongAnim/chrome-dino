@@ -351,6 +351,7 @@ class Game {
     this.elapsedRunning = 0;
     this.lastScoreMilestone = 0;
     this.sound = { playJump() {}, playScore() {}, playHit() {}, ensureContext() {} };
+    this.highScore = this.loadHighScore();
 
     this.loop = this.loop.bind(this);
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
@@ -406,6 +407,11 @@ class Game {
       if (currentMilestone > this.lastScoreMilestone) {
         this.lastScoreMilestone = currentMilestone;
         this.sound.playScore();
+      }
+
+      if (Math.floor(this.score) > this.highScore) {
+        this.highScore = Math.floor(this.score);
+        this.saveHighScore();
       }
     }
   }
@@ -468,6 +474,15 @@ class Game {
     this.dino.hit();
   }
 
+  loadHighScore() {
+    const stored = localStorage.getItem(HIGH_SCORE_KEY);
+    return stored ? parseInt(stored, 10) : 0;
+  }
+
+  saveHighScore() {
+    localStorage.setItem(HIGH_SCORE_KEY, String(this.highScore));
+  }
+
   drawRestartIcon(cx, cy) {
     const ctx = this.ctx;
     const r = 9;
@@ -500,6 +515,9 @@ class Game {
     ctx.font = '12px monospace';
     ctx.textAlign = 'right';
     ctx.fillText(String(Math.floor(this.score)).padStart(5, '0'), WIDTH - 10, 20);
+    if (this.highScore > 0) {
+      ctx.fillText('HI ' + String(this.highScore).padStart(5, '0'), WIDTH - 90, 20);
+    }
     ctx.textAlign = 'left';
 
     if (this.state === STATE_WAITING) {
