@@ -29,6 +29,56 @@ function rectsOverlap(a, b) {
   );
 }
 
+// ===== Assets =====
+const ASSET_SOURCES = {
+  dinoRun1: 'assets/dino-run-1.png',
+  dinoRun2: 'assets/dino-run-2.png',
+  dinoDuck1: 'assets/dino-duck-1.png',
+  dinoDuck2: 'assets/dino-duck-2.png',
+  dinoDead: 'assets/dino-dead.png',
+  cactusSingle: 'assets/cactus-single.png',
+  cactusTriple: 'assets/cactus-triple.png',
+  pterodactyl: 'assets/pterodactyl.png',
+  cloud: 'assets/cloud.png',
+  restart: 'assets/restart.png',
+  horizon: 'assets/horizon.png',
+};
+
+class Assets {
+  constructor() {
+    this.images = {};
+    this.ready = false;
+  }
+
+  loadAll() {
+    const entries = Object.entries(ASSET_SOURCES);
+    const promises = entries.map(([key, src]) => {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+        img.src = src;
+        this.images[key] = img;
+      });
+    });
+    return Promise.all(promises).then(() => {
+      this.ready = true;
+    });
+  }
+}
+
+// Draws an image inverted (light-on-dark) for night mode without needing a
+// second set of sprite assets.
+function drawSprite(ctx, image, x, y, w, h, isNight) {
+  if (isNight) {
+    ctx.filter = 'invert(1)';
+  }
+  ctx.drawImage(image, x, y, w, h);
+  if (isNight) {
+    ctx.filter = 'none';
+  }
+}
+
 // ===== Sound =====
 class Sound {
   constructor() {
@@ -74,7 +124,8 @@ class Sound {
 // ===== Ground =====
 class Ground {
   constructor() {
-    this.tileWidth = 40;
+    this.tileWidth = 1200;
+    this.height = 12;
     this.offset = 0;
   }
 
@@ -85,23 +136,10 @@ class Ground {
     }
   }
 
-  draw(ctx, isNight) {
-    ctx.strokeStyle = isNight ? '#ffffff' : '#535353';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, GROUND_Y);
-    ctx.lineTo(WIDTH, GROUND_Y);
-    ctx.stroke();
-
+  draw(ctx, isNight, images) {
+    const y = GROUND_Y - 4;
     for (let x = this.offset; x < WIDTH; x += this.tileWidth) {
-      ctx.beginPath();
-      ctx.moveTo(x + 6, GROUND_Y);
-      ctx.lineTo(x + 10, GROUND_Y + 3);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + 20, GROUND_Y);
-      ctx.lineTo(x + 24, GROUND_Y - 2);
-      ctx.stroke();
+      drawSprite(ctx, images.horizon, x, y, this.tileWidth, this.height, isNight);
     }
   }
 }
@@ -112,21 +150,15 @@ class Cloud {
     this.x = x;
     this.y = y;
     this.width = 46;
+    this.height = 14;
   }
 
   update(dt, speed) {
     this.x -= speed * 0.2 * dt;
   }
 
-  draw(ctx, isNight) {
-    ctx.strokeStyle = isNight ? '#aaaaaa' : '#c0c0c0';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(this.x, this.y);
-    ctx.lineTo(this.x + this.width, this.y);
-    ctx.moveTo(this.x + 8, this.y - 6);
-    ctx.lineTo(this.x + 30, this.y - 6);
-    ctx.stroke();
+  draw(ctx, isNight, images) {
+    drawSprite(ctx, images.cloud, this.x, this.y, this.width, this.height, isNight);
   }
 
   isOffscreen() {
@@ -139,10 +171,10 @@ class Dino {
   constructor() {
     this.x = 40;
     this.groundY = GROUND_Y;
-    this.standWidth = 44;
-    this.standHeight = 47;
-    this.duckWidth = 59;
-    this.duckHeight = 26;
+    this.standWidth = 40;
+    this.standHeight = 43;
+    this.duckWidth = 55;
+    this.duckHeight = 25;
 
     this.isJumping = false;
     this.isDucking = false;
@@ -208,41 +240,18 @@ class Dino {
     }
   }
 
-  draw(ctx, isNight) {
-    ctx.fillStyle = isNight ? '#ffffff' : '#535353';
-    const x = this.x;
-    const y = this.y;
-    const w = this.width;
-    const h = this.height;
-
-    ctx.fillRect(x, y, w, h - 8);
-
-    if (this.isDucking) {
-      ctx.fillRect(x + w - 14, y - 6, 12, 10);
+  draw(ctx, isNight, images) {
+    let image;
+    if (this.isHit) {
+      image = images.dinoDead;
+    } else if (this.isJumping) {
+      image = images.dinoRun1;
+    } else if (this.isDucking) {
+      image = this.legFrame === 0 ? images.dinoDuck1 : images.dinoDuck2;
     } else {
-      ctx.fillRect(x + w - 16, y - 4, 16, 16);
-      if (this.isHit) {
-        ctx.strokeStyle = isNight ? '#000000' : '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x + w - 8, y);
-        ctx.lineTo(x + w - 2, y + 6);
-        ctx.moveTo(x + w - 2, y);
-        ctx.lineTo(x + w - 8, y + 6);
-        ctx.stroke();
-      } else {
-        ctx.fillRect(x + w - 6, y, 6, 6);
-      }
+      image = this.legFrame === 0 ? images.dinoRun1 : images.dinoRun2;
     }
-
-    if (this.isJumping || this.isHit) {
-      ctx.fillRect(x + 6, y + h - 8, 6, 8);
-      ctx.fillRect(x + w - 14, y + h - 8, 6, 8);
-    } else if (this.legFrame === 0) {
-      ctx.fillRect(x + 6, y + h - 8, 6, 8);
-    } else {
-      ctx.fillRect(x + w - 14, y + h - 8, 6, 8);
-    }
+    drawSprite(ctx, image, this.x, this.y, this.width, this.height, isNight);
   }
 
   getHitbox() {
@@ -292,82 +301,34 @@ class Obstacle {
 }
 
 const CACTUS_VARIANTS = [
-  { segments: 1, width: 17, height: 35 },
-  { segments: 1, width: 25, height: 50 },
-  { segments: 2, width: 36, height: 35 },
-  { segments: 3, width: 55, height: 35 },
+  { width: 23, height: 48, imageKey: 'cactusSingle' },
+  { width: 49, height: 48, imageKey: 'cactusTriple' },
 ];
-
-const CACTUS_TRUNK_START_FRACTION = 0.3;
-const CACTUS_TRUNK_END_FRACTION = 0.7;
 
 class Cactus extends Obstacle {
   constructor(variant) {
     const y = GROUND_Y - variant.height;
     super(WIDTH, y, variant.width, variant.height);
-    this.segments = variant.segments;
+    this.imageKey = variant.imageKey;
   }
 
-  draw(ctx, isNight) {
-    ctx.fillStyle = isNight ? '#ffffff' : '#535353';
-    const segWidth = this.width / this.segments;
-    for (let i = 0; i < this.segments; i++) {
-      const segX = this.x + i * segWidth;
-      ctx.fillRect(
-        segX + segWidth * CACTUS_TRUNK_START_FRACTION,
-        this.y,
-        segWidth * (CACTUS_TRUNK_END_FRACTION - CACTUS_TRUNK_START_FRACTION),
-        this.height
-      );
-      ctx.fillRect(segX, this.y + this.height * 0.3, segWidth * 0.3, this.height * 0.15);
-    }
-  }
-
-  getHitbox() {
-    const inset = 2;
-    const segWidth = this.width / this.segments;
-    const trunkStart = segWidth * CACTUS_TRUNK_START_FRACTION;
-    const trunkEnd = (this.segments - 1) * segWidth + segWidth * CACTUS_TRUNK_END_FRACTION;
-    return {
-      x: this.x + trunkStart + inset,
-      y: this.y + inset,
-      width: (trunkEnd - trunkStart) - inset * 2,
-      height: this.height - inset * 2,
-    };
+  draw(ctx, isNight, images) {
+    drawSprite(ctx, images[this.imageKey], this.x, this.y, this.width, this.height, isNight);
   }
 }
 
 const BIRD_HEIGHTS = [
-  GROUND_Y - 40, // low: must jump
+  GROUND_Y - 26, // low: must jump
   GROUND_Y - 55, // high: must duck
 ];
 
 class Bird extends Obstacle {
   constructor(y) {
-    super(WIDTH, y, 34, 24);
-    this.wingFrame = 0;
-    this.wingTimer = 0;
+    super(WIDTH, y, 45, 28);
   }
 
-  update(dt, speed) {
-    super.update(dt, speed);
-    this.wingTimer += dt;
-    if (this.wingTimer >= 0.2) {
-      this.wingTimer = 0;
-      this.wingFrame = this.wingFrame === 0 ? 1 : 0;
-    }
-  }
-
-  draw(ctx, isNight) {
-    ctx.fillStyle = isNight ? '#ffffff' : '#535353';
-    ctx.fillRect(this.x + 10, this.y + 8, 14, 8);
-    if (this.wingFrame === 0) {
-      ctx.fillRect(this.x, this.y, 12, 6);
-      ctx.fillRect(this.x + 22, this.y, 12, 6);
-    } else {
-      ctx.fillRect(this.x, this.y + 14, 12, 6);
-      ctx.fillRect(this.x + 22, this.y + 14, 12, 6);
-    }
+  draw(ctx, isNight, images) {
+    drawSprite(ctx, images.pterodactyl, this.x, this.y, this.width, this.height, isNight);
   }
 }
 
@@ -417,6 +378,9 @@ class Game {
     this.state = STATE_WAITING;
     this.lastTimestamp = null;
     this.isNight = false;
+
+    this.assets = new Assets();
+    this.assets.loadAll();
 
     this.ground = new Ground();
     this.speed = BASE_SPEED;
@@ -627,21 +591,9 @@ class Game {
   }
 
   drawRestartIcon(cx, cy) {
-    const ctx = this.ctx;
-    const r = 9;
-    const color = this.isNight ? '#ffffff' : '#535353';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0.5 * Math.PI, 2 * Math.PI + 0.3);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx + r - 3, cy - 2);
-    ctx.lineTo(cx + r + 3, cy);
-    ctx.lineTo(cx + r - 3, cy + 4);
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
+    const w = 36;
+    const h = 32;
+    drawSprite(this.ctx, this.assets.images.restart, cx - w / 2, cy - h / 2, w, h, this.isNight);
   }
 
   draw() {
@@ -649,10 +601,21 @@ class Game {
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = this.isNight ? '#000000' : '#ffffff';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    this.clouds.forEach((cloud) => cloud.draw(ctx, this.isNight));
-    this.ground.draw(ctx, this.isNight);
-    this.obstacles.forEach((obstacle) => obstacle.draw(ctx, this.isNight));
-    this.dino.draw(ctx, this.isNight);
+
+    if (!this.assets.ready) {
+      ctx.fillStyle = this.isNight ? '#ffffff' : '#535353';
+      ctx.font = '12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Loading...', WIDTH / 2, GROUND_Y / 2);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    const images = this.assets.images;
+    this.clouds.forEach((cloud) => cloud.draw(ctx, this.isNight, images));
+    this.ground.draw(ctx, this.isNight, images);
+    this.obstacles.forEach((obstacle) => obstacle.draw(ctx, this.isNight, images));
+    this.dino.draw(ctx, this.isNight, images);
 
     ctx.fillStyle = this.isNight ? '#ffffff' : '#535353';
     ctx.font = '12px monospace';
