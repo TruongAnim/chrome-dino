@@ -116,6 +116,7 @@ class Dino {
 
     this.isJumping = false;
     this.isDucking = false;
+    this.isHit = false;
     this.velocityY = 0;
 
     this.legFrame = 0;
@@ -148,6 +149,10 @@ class Dino {
       return;
     }
     this.isDucking = isDucking;
+  }
+
+  hit() {
+    this.isHit = true;
   }
 
   update(dt, isRunningState) {
@@ -186,10 +191,21 @@ class Dino {
       ctx.fillRect(x + w - 14, y - 6, 12, 10);
     } else {
       ctx.fillRect(x + w - 16, y - 4, 16, 16);
-      ctx.fillRect(x + w - 6, y, 6, 6);
+      if (this.isHit) {
+        ctx.strokeStyle = isNight ? '#000000' : '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + w - 8, y);
+        ctx.lineTo(x + w - 2, y + 6);
+        ctx.moveTo(x + w - 2, y);
+        ctx.lineTo(x + w - 8, y + 6);
+        ctx.stroke();
+      } else {
+        ctx.fillRect(x + w - 6, y, 6, 6);
+      }
     }
 
-    if (this.isJumping) {
+    if (this.isJumping || this.isHit) {
       ctx.fillRect(x + 6, y + h - 8, 6, 8);
       ctx.fillRect(x + w - 14, y + h - 8, 6, 8);
     } else if (this.legFrame === 0) {
@@ -212,6 +228,7 @@ class Dino {
   reset() {
     this.isJumping = false;
     this.isDucking = false;
+    this.isHit = false;
     this.velocityY = 0;
     this.legFrame = 0;
     this.legTimer = 0;
@@ -366,6 +383,8 @@ class Game {
       this.obstacles.forEach((obstacle) => obstacle.update(dt, this.speed));
       this.obstacles = this.obstacles.filter((obstacle) => !obstacle.isOffscreen());
 
+      this.dino.update(dt, true);
+
       const dinoBox = this.dino.getHitbox();
       for (const obstacle of this.obstacles) {
         if (rectsOverlap(dinoBox, obstacle.getHitbox())) {
@@ -373,8 +392,6 @@ class Game {
           break;
         }
       }
-
-      this.dino.update(dt, true);
     }
   }
 
@@ -429,6 +446,7 @@ class Game {
 
   gameOver() {
     this.state = STATE_GAMEOVER;
+    this.dino.hit();
   }
 
   drawRestartIcon(cx, cy) {
