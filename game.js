@@ -244,10 +244,61 @@ class Obstacle {
   }
 }
 
+const CACTUS_VARIANTS = [
+  { segments: 1, width: 17, height: 35 },
+  { segments: 1, width: 25, height: 50 },
+  { segments: 2, width: 36, height: 35 },
+  { segments: 3, width: 55, height: 35 },
+];
+
+class Cactus extends Obstacle {
+  constructor(variant) {
+    const y = GROUND_Y - variant.height;
+    super(WIDTH, y, variant.width, variant.height);
+    this.segments = variant.segments;
+  }
+
+  draw(ctx, isNight) {
+    ctx.fillStyle = isNight ? '#ffffff' : '#535353';
+    const segWidth = this.width / this.segments;
+    for (let i = 0; i < this.segments; i++) {
+      const segX = this.x + i * segWidth;
+      ctx.fillRect(segX + segWidth * 0.3, this.y, segWidth * 0.4, this.height);
+      ctx.fillRect(segX, this.y + this.height * 0.3, segWidth * 0.3, this.height * 0.15);
+    }
+  }
+}
+
 class ObstacleSpawner {
-  constructor() {}
-  update(dt, speed, score, obstacles) {}
-  reset() {}
+  constructor() {
+    this.distanceSinceLast = 0;
+    this.nextGap = this.randomGap(BASE_SPEED);
+  }
+
+  randomGap(speed) {
+    const minGap = Math.max(120, speed * 0.6);
+    const maxGap = minGap + 150;
+    return minGap + Math.random() * (maxGap - minGap);
+  }
+
+  update(dt, speed, score, obstacles) {
+    this.distanceSinceLast += speed * dt;
+    if (this.distanceSinceLast >= this.nextGap) {
+      this.distanceSinceLast = 0;
+      this.nextGap = this.randomGap(speed);
+      obstacles.push(this.spawn(score));
+    }
+  }
+
+  spawn(score) {
+    const variant = CACTUS_VARIANTS[Math.floor(Math.random() * CACTUS_VARIANTS.length)];
+    return new Cactus(variant);
+  }
+
+  reset() {
+    this.distanceSinceLast = 0;
+    this.nextGap = this.randomGap(BASE_SPEED);
+  }
 }
 
 // ===== Game =====
@@ -263,6 +314,8 @@ class Game {
     this.speed = BASE_SPEED;
     this.clouds = [new Cloud(150, 30), new Cloud(400, 45), new Cloud(550, 20)];
     this.dino = new Dino();
+    this.obstacles = [];
+    this.spawner = new ObstacleSpawner();
 
     this.loop = this.loop.bind(this);
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
@@ -295,6 +348,10 @@ class Game {
       if (this.clouds.length < 3) {
         this.clouds.push(new Cloud(WIDTH + Math.random() * 100, 15 + Math.random() * 40));
       }
+
+      this.spawner.update(dt, this.speed, this.score || 0, this.obstacles);
+      this.obstacles.forEach((obstacle) => obstacle.update(dt, this.speed));
+      this.obstacles = this.obstacles.filter((obstacle) => !obstacle.isOffscreen());
 
       this.dino.update(dt, true);
     }
@@ -344,6 +401,8 @@ class Game {
 
   restart() {
     this.dino.reset();
+    this.obstacles = [];
+    this.spawner.reset();
     this.state = STATE_RUNNING;
   }
 
@@ -354,6 +413,7 @@ class Game {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     this.clouds.forEach((cloud) => cloud.draw(ctx, this.isNight));
     this.ground.draw(ctx, this.isNight);
+    this.obstacles.forEach((obstacle) => obstacle.draw(ctx, this.isNight));
     this.dino.draw(ctx, this.isNight);
 
     if (this.state === STATE_WAITING) {
