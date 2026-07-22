@@ -81,10 +81,27 @@ class Cloud {
   constructor(x, y) {
     this.x = x;
     this.y = y;
+    this.width = 46;
   }
-  update(dt, speed) {}
-  draw(ctx, isNight) {}
-  isOffscreen() { return false; }
+
+  update(dt, speed) {
+    this.x -= speed * 0.2 * dt;
+  }
+
+  draw(ctx, isNight) {
+    ctx.strokeStyle = isNight ? '#aaaaaa' : '#c0c0c0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x + this.width, this.y);
+    ctx.moveTo(this.x + 8, this.y - 6);
+    ctx.lineTo(this.x + 30, this.y - 6);
+    ctx.stroke();
+  }
+
+  isOffscreen() {
+    return this.x + this.width < 0;
+  }
 }
 
 // ===== Dino =====
@@ -140,6 +157,7 @@ class Game {
 
     this.ground = new Ground();
     this.speed = BASE_SPEED;
+    this.clouds = [new Cloud(150, 30), new Cloud(400, 45), new Cloud(550, 20)];
 
     this.loop = this.loop.bind(this);
   }
@@ -163,6 +181,12 @@ class Game {
 
   update(dt) {
     this.ground.update(dt, this.speed);
+
+    this.clouds.forEach((cloud) => cloud.update(dt, this.speed));
+    this.clouds = this.clouds.filter((cloud) => !cloud.isOffscreen());
+    if (this.clouds.length < 3) {
+      this.clouds.push(new Cloud(WIDTH + Math.random() * 100, 15 + Math.random() * 40));
+    }
   }
 
   draw() {
@@ -170,6 +194,7 @@ class Game {
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = this.isNight ? '#000000' : '#ffffff';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    this.clouds.forEach((cloud) => cloud.draw(ctx, this.isNight));
     this.ground.draw(ctx, this.isNight);
   }
 }
