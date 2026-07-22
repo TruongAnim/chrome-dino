@@ -429,6 +429,7 @@ class Game {
     window.addEventListener('keyup', (e) => this.handleKeyUp(e));
     this.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: false });
     this.canvas.addEventListener('touchend', (e) => this.handleTouchEnd(e), { passive: false });
+    this.canvas.addEventListener('touchcancel', (e) => this.handleTouchEnd(e), { passive: false });
   }
 
   init() {
@@ -510,7 +511,7 @@ class Game {
       if (this.state === STATE_WAITING) {
         this.start();
       } else if (this.state === STATE_RUNNING) {
-        this.dino.duck(true);
+        this.onDuckChanged(true);
       }
       return;
     }
@@ -521,13 +522,9 @@ class Game {
 
     if (this.state === STATE_WAITING) {
       this.start();
-      if (this.dino.jump()) {
-        this.sound.playJump();
-      }
+      this.onJumpPressed();
     } else if (this.state === STATE_RUNNING) {
-      if (this.dino.jump()) {
-        this.sound.playJump();
-      }
+      this.onJumpPressed();
     } else if (this.state === STATE_GAMEOVER) {
       this.restart();
     }
@@ -535,7 +532,7 @@ class Game {
 
   handleKeyUp(e) {
     if (e.code === 'ArrowDown' && this.state === STATE_RUNNING) {
-      this.dino.duck(false);
+      this.onDuckChanged(false);
     }
   }
 
@@ -545,6 +542,7 @@ class Game {
 
     if (this.state === STATE_WAITING) {
       this.start();
+      this.onJumpPressed();
       return;
     }
     if (this.state === STATE_GAMEOVER) {
@@ -557,15 +555,17 @@ class Game {
     const relativeY = (touch.clientY - rect.top) / rect.height;
 
     if (relativeY > 0.6) {
-      this.dino.duck(true);
-    } else if (this.dino.jump()) {
-      this.sound.playJump();
+      this.onDuckChanged(true);
+    } else {
+      this.onJumpPressed();
     }
   }
 
   handleTouchEnd(e) {
     e.preventDefault();
-    this.dino.duck(false);
+    if (e.touches.length === 0) {
+      this.onDuckChanged(false);
+    }
   }
 
   start() {
@@ -583,6 +583,16 @@ class Game {
     this.isNight = false;
     this.speed = BASE_SPEED;
     this.state = STATE_RUNNING;
+  }
+
+  onJumpPressed() {
+    if (this.dino.jump()) {
+      this.sound.playJump();
+    }
+  }
+
+  onDuckChanged(isDucking) {
+    this.dino.duck(isDucking);
   }
 
   gameOver() {
