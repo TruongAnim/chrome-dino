@@ -138,14 +138,16 @@ class Dino {
       return false;
     }
     this.isJumping = true;
+    this.isDucking = false;
     this.velocityY = JUMP_VELOCITY;
     return true;
   }
 
   duck(isDucking) {
-    if (!this.isJumping) {
-      this.isDucking = isDucking;
+    if (isDucking && this.isJumping) {
+      return;
     }
+    this.isDucking = isDucking;
   }
 
   update(dt, isRunningState) {
