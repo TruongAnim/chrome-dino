@@ -50,7 +50,7 @@ class Ground {
 
   update(dt, speed) {
     this.offset -= speed * dt;
-    if (this.offset <= -this.tileWidth) {
+    while (this.offset <= -this.tileWidth) {
       this.offset += this.tileWidth;
     }
   }
