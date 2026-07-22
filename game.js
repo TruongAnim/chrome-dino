@@ -392,6 +392,7 @@ class Game {
     this.lastScoreMilestone = 0;
     this.sound = { playJump() {}, playScore() {}, playHit() {}, ensureContext() {} };
     this.highScore = this.loadHighScore();
+    this.lastDayNightMilestone = 0;
 
     this.loop = this.loop.bind(this);
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
@@ -453,6 +454,12 @@ class Game {
         this.highScore = Math.floor(this.score);
         this.saveHighScore();
       }
+
+      const dayNightMilestone = Math.floor(this.score / DAY_NIGHT_SCORE_INTERVAL);
+      if (dayNightMilestone > this.lastDayNightMilestone) {
+        this.lastDayNightMilestone = dayNightMilestone;
+        this.isNight = !this.isNight;
+      }
     }
   }
 
@@ -505,6 +512,8 @@ class Game {
     this.score = 0;
     this.elapsedRunning = 0;
     this.lastScoreMilestone = 0;
+    this.lastDayNightMilestone = 0;
+    this.isNight = false;
     this.speed = BASE_SPEED;
     this.state = STATE_RUNNING;
   }
