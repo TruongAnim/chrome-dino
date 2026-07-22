@@ -366,6 +366,14 @@ class Game {
       this.obstacles.forEach((obstacle) => obstacle.update(dt, this.speed));
       this.obstacles = this.obstacles.filter((obstacle) => !obstacle.isOffscreen());
 
+      const dinoBox = this.dino.getHitbox();
+      for (const obstacle of this.obstacles) {
+        if (rectsOverlap(dinoBox, obstacle.getHitbox())) {
+          this.gameOver();
+          break;
+        }
+      }
+
       this.dino.update(dt, true);
     }
   }
@@ -419,6 +427,28 @@ class Game {
     this.state = STATE_RUNNING;
   }
 
+  gameOver() {
+    this.state = STATE_GAMEOVER;
+  }
+
+  drawRestartIcon(cx, cy) {
+    const ctx = this.ctx;
+    const r = 9;
+    const color = this.isNight ? '#ffffff' : '#535353';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0.5 * Math.PI, 2 * Math.PI + 0.3);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx + r - 3, cy - 2);
+    ctx.lineTo(cx + r + 3, cy);
+    ctx.lineTo(cx + r - 3, cy + 4);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
   draw() {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
@@ -434,6 +464,17 @@ class Game {
       ctx.font = '12px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('Press Space or Tap to Start', WIDTH / 2, 40);
+      ctx.textAlign = 'left';
+    }
+
+    if (this.state === STATE_GAMEOVER) {
+      ctx.fillStyle = this.isNight ? '#ffffff' : '#535353';
+      ctx.font = 'bold 14px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', WIDTH / 2, 50);
+      ctx.font = '11px monospace';
+      ctx.fillText('Press Space to Restart', WIDTH / 2, 68);
+      this.drawRestartIcon(WIDTH / 2, 85);
       ctx.textAlign = 'left';
     }
   }
