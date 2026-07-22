@@ -267,6 +267,19 @@ class Cactus extends Obstacle {
       ctx.fillRect(segX, this.y + this.height * 0.3, segWidth * 0.3, this.height * 0.15);
     }
   }
+
+  getHitbox() {
+    const inset = 2;
+    const segWidth = this.width / this.segments;
+    const trunkStart = segWidth * 0.3;
+    const trunkEnd = (this.segments - 1) * segWidth + segWidth * 0.7;
+    return {
+      x: this.x + trunkStart + inset,
+      y: this.y + inset,
+      width: (trunkEnd - trunkStart) - inset * 2,
+      height: this.height - inset * 2,
+    };
+  }
 }
 
 class ObstacleSpawner {
