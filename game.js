@@ -299,6 +299,40 @@ class Cactus extends Obstacle {
   }
 }
 
+const BIRD_HEIGHTS = [
+  GROUND_Y - 25, // low: must jump
+  GROUND_Y - 55, // high: must duck
+];
+
+class Bird extends Obstacle {
+  constructor(y) {
+    super(WIDTH, y, 34, 24);
+    this.wingFrame = 0;
+    this.wingTimer = 0;
+  }
+
+  update(dt, speed) {
+    super.update(dt, speed);
+    this.wingTimer += dt;
+    if (this.wingTimer >= 0.2) {
+      this.wingTimer = 0;
+      this.wingFrame = this.wingFrame === 0 ? 1 : 0;
+    }
+  }
+
+  draw(ctx, isNight) {
+    ctx.fillStyle = isNight ? '#ffffff' : '#535353';
+    ctx.fillRect(this.x + 10, this.y + 8, 14, 8);
+    if (this.wingFrame === 0) {
+      ctx.fillRect(this.x, this.y, 12, 6);
+      ctx.fillRect(this.x + 22, this.y, 12, 6);
+    } else {
+      ctx.fillRect(this.x, this.y + 14, 12, 6);
+      ctx.fillRect(this.x + 22, this.y + 14, 12, 6);
+    }
+  }
+}
+
 class ObstacleSpawner {
   constructor() {
     this.distanceSinceLast = 0;
@@ -321,6 +355,12 @@ class ObstacleSpawner {
   }
 
   spawn(score) {
+    const canSpawnBird = score >= BIRD_UNLOCK_SCORE;
+    const spawnBird = canSpawnBird && Math.random() < 0.3;
+    if (spawnBird) {
+      const y = BIRD_HEIGHTS[Math.floor(Math.random() * BIRD_HEIGHTS.length)];
+      return new Bird(y);
+    }
     const variant = CACTUS_VARIANTS[Math.floor(Math.random() * CACTUS_VARIANTS.length)];
     return new Cactus(variant);
   }
