@@ -35,10 +35,40 @@ class Sound {
     this.ctx = null;
   }
 
-  ensureContext() {}
-  playJump() {}
-  playScore() {}
-  playHit() {}
+  ensureContext() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  beep(frequency, duration) {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  }
+
+  playJump() {
+    this.beep(600, 0.1);
+  }
+
+  playScore() {
+    this.beep(900, 0.08);
+  }
+
+  playHit() {
+    this.beep(150, 0.3);
+  }
 }
 
 // ===== Ground =====
@@ -390,7 +420,7 @@ class Game {
     this.score = 0;
     this.elapsedRunning = 0;
     this.lastScoreMilestone = 0;
-    this.sound = { playJump() {}, playScore() {}, playHit() {}, ensureContext() {} };
+    this.sound = new Sound();
     this.highScore = this.loadHighScore();
     this.lastDayNightMilestone = 0;
 
@@ -472,6 +502,8 @@ class Game {
       return;
     }
 
+    this.sound.ensureContext();
+
     if (e.code === 'ArrowDown') {
       if (this.state === STATE_WAITING) {
         this.start();
@@ -487,9 +519,13 @@ class Game {
 
     if (this.state === STATE_WAITING) {
       this.start();
-      this.dino.jump();
+      if (this.dino.jump()) {
+        this.sound.playJump();
+      }
     } else if (this.state === STATE_RUNNING) {
-      this.dino.jump();
+      if (this.dino.jump()) {
+        this.sound.playJump();
+      }
     } else if (this.state === STATE_GAMEOVER) {
       this.restart();
     }
@@ -521,6 +557,7 @@ class Game {
   gameOver() {
     this.state = STATE_GAMEOVER;
     this.dino.hit();
+    this.sound.playHit();
   }
 
   loadHighScore() {
