@@ -298,6 +298,9 @@ const CACTUS_VARIANTS = [
   { segments: 3, width: 55, height: 35 },
 ];
 
+const CACTUS_TRUNK_START_FRACTION = 0.3;
+const CACTUS_TRUNK_END_FRACTION = 0.7;
+
 class Cactus extends Obstacle {
   constructor(variant) {
     const y = GROUND_Y - variant.height;
@@ -310,7 +313,12 @@ class Cactus extends Obstacle {
     const segWidth = this.width / this.segments;
     for (let i = 0; i < this.segments; i++) {
       const segX = this.x + i * segWidth;
-      ctx.fillRect(segX + segWidth * 0.3, this.y, segWidth * 0.4, this.height);
+      ctx.fillRect(
+        segX + segWidth * CACTUS_TRUNK_START_FRACTION,
+        this.y,
+        segWidth * (CACTUS_TRUNK_END_FRACTION - CACTUS_TRUNK_START_FRACTION),
+        this.height
+      );
       ctx.fillRect(segX, this.y + this.height * 0.3, segWidth * 0.3, this.height * 0.15);
     }
   }
@@ -318,8 +326,8 @@ class Cactus extends Obstacle {
   getHitbox() {
     const inset = 2;
     const segWidth = this.width / this.segments;
-    const trunkStart = segWidth * 0.3;
-    const trunkEnd = (this.segments - 1) * segWidth + segWidth * 0.7;
+    const trunkStart = segWidth * CACTUS_TRUNK_START_FRACTION;
+    const trunkEnd = (this.segments - 1) * segWidth + segWidth * CACTUS_TRUNK_END_FRACTION;
     return {
       x: this.x + trunkStart + inset,
       y: this.y + inset,
@@ -602,12 +610,20 @@ class Game {
   }
 
   loadHighScore() {
-    const stored = localStorage.getItem(HIGH_SCORE_KEY);
-    return stored ? parseInt(stored, 10) : 0;
+    try {
+      const stored = localStorage.getItem(HIGH_SCORE_KEY);
+      return stored ? parseInt(stored, 10) : 0;
+    } catch (e) {
+      return 0;
+    }
   }
 
   saveHighScore() {
-    localStorage.setItem(HIGH_SCORE_KEY, String(this.highScore));
+    try {
+      localStorage.setItem(HIGH_SCORE_KEY, String(this.highScore));
+    } catch (e) {
+      // localStorage unavailable (private browsing, sandboxed context, etc.) — ignore
+    }
   }
 
   drawRestartIcon(cx, cy) {
