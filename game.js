@@ -305,8 +305,14 @@ class Game {
       e.preventDefault();
     }
 
+    if (e.repeat) {
+      return;
+    }
+
     if (e.code === 'ArrowDown') {
-      this.dino.duck(true);
+      if (this.state === STATE_RUNNING) {
+        this.dino.duck(true);
+      }
       return;
     }
 
@@ -316,6 +322,7 @@ class Game {
 
     if (this.state === STATE_WAITING) {
       this.start();
+      this.dino.jump();
     } else if (this.state === STATE_RUNNING) {
       this.dino.jump();
     } else if (this.state === STATE_GAMEOVER) {
