@@ -106,13 +106,115 @@ class Cloud {
 
 // ===== Dino =====
 class Dino {
-  constructor() {}
-  jump() { return false; }
-  duck(isDucking) {}
-  update(dt, isRunningState) {}
-  draw(ctx, isNight) {}
-  getHitbox() { return { x: 0, y: 0, width: 0, height: 0 }; }
-  reset() {}
+  constructor() {
+    this.x = 40;
+    this.groundY = GROUND_Y;
+    this.standWidth = 44;
+    this.standHeight = 47;
+    this.duckWidth = 59;
+    this.duckHeight = 26;
+
+    this.isJumping = false;
+    this.isDucking = false;
+    this.velocityY = 0;
+
+    this.legFrame = 0;
+    this.legTimer = 0;
+    this.legFrameDuration = 0.1;
+
+    this.y = this.groundY - this.standHeight;
+  }
+
+  get width() {
+    return this.isDucking ? this.duckWidth : this.standWidth;
+  }
+
+  get height() {
+    return this.isDucking ? this.duckHeight : this.standHeight;
+  }
+
+  jump() {
+    if (this.isJumping) {
+      return false;
+    }
+    this.isJumping = true;
+    this.velocityY = JUMP_VELOCITY;
+    return true;
+  }
+
+  duck(isDucking) {
+    if (!this.isJumping) {
+      this.isDucking = isDucking;
+    }
+  }
+
+  update(dt, isRunningState) {
+    if (this.isJumping) {
+      this.velocityY += GRAVITY * dt;
+      this.y += this.velocityY * dt;
+      const groundLevelY = this.groundY - this.height;
+      if (this.y >= groundLevelY) {
+        this.y = groundLevelY;
+        this.velocityY = 0;
+        this.isJumping = false;
+      }
+    } else {
+      this.y = this.groundY - this.height;
+    }
+
+    if (isRunningState && !this.isJumping) {
+      this.legTimer += dt;
+      if (this.legTimer >= this.legFrameDuration) {
+        this.legTimer = 0;
+        this.legFrame = this.legFrame === 0 ? 1 : 0;
+      }
+    }
+  }
+
+  draw(ctx, isNight) {
+    ctx.fillStyle = isNight ? '#ffffff' : '#535353';
+    const x = this.x;
+    const y = this.y;
+    const w = this.width;
+    const h = this.height;
+
+    ctx.fillRect(x, y, w, h - 8);
+
+    if (this.isDucking) {
+      ctx.fillRect(x + w - 14, y - 6, 12, 10);
+    } else {
+      ctx.fillRect(x + w - 16, y - 4, 16, 16);
+      ctx.fillRect(x + w - 6, y, 6, 6);
+    }
+
+    if (this.isJumping) {
+      ctx.fillRect(x + 6, y + h - 8, 6, 8);
+      ctx.fillRect(x + w - 14, y + h - 8, 6, 8);
+    } else if (this.legFrame === 0) {
+      ctx.fillRect(x + 6, y + h - 8, 6, 8);
+    } else {
+      ctx.fillRect(x + w - 14, y + h - 8, 6, 8);
+    }
+  }
+
+  getHitbox() {
+    const inset = 4;
+    return {
+      x: this.x + inset,
+      y: this.y + inset,
+      width: this.width - inset * 2,
+      height: this.height - inset * 2,
+    };
+  }
+
+  reset() {
+    this.isJumping = false;
+    this.isDucking = false;
+    this.velocityY = 0;
+    this.legFrame = 0;
+    this.legTimer = 0;
+    this.y = this.groundY - this.standHeight;
+  }
 }
 
 // ===== Obstacles =====
@@ -158,6 +260,7 @@ class Game {
     this.ground = new Ground();
     this.speed = BASE_SPEED;
     this.clouds = [new Cloud(150, 30), new Cloud(400, 45), new Cloud(550, 20)];
+    this.dino = new Dino();
 
     this.loop = this.loop.bind(this);
   }
@@ -196,6 +299,7 @@ class Game {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
     this.clouds.forEach((cloud) => cloud.draw(ctx, this.isNight));
     this.ground.draw(ctx, this.isNight);
+    this.dino.draw(ctx, this.isNight);
   }
 }
 
