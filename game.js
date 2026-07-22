@@ -310,7 +310,9 @@ class Game {
     }
 
     if (e.code === 'ArrowDown') {
-      if (this.state === STATE_RUNNING) {
+      if (this.state === STATE_WAITING) {
+        this.start();
+      } else if (this.state === STATE_RUNNING) {
         this.dino.duck(true);
       }
       return;
@@ -331,7 +333,7 @@ class Game {
   }
 
   handleKeyUp(e) {
-    if (e.code === 'ArrowDown') {
+    if (e.code === 'ArrowDown' && this.state === STATE_RUNNING) {
       this.dino.duck(false);
     }
   }
