@@ -300,7 +300,7 @@ class Cactus extends Obstacle {
 }
 
 const BIRD_HEIGHTS = [
-  GROUND_Y - 25, // low: must jump
+  GROUND_Y - 40, // low: must jump
   GROUND_Y - 55, // high: must duck
 ];
 
