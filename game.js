@@ -265,6 +265,8 @@ class Game {
     this.dino = new Dino();
 
     this.loop = this.loop.bind(this);
+    window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+    window.addEventListener('keyup', (e) => this.handleKeyUp(e));
   }
 
   init() {
@@ -285,13 +287,55 @@ class Game {
   }
 
   update(dt) {
-    this.ground.update(dt, this.speed);
+    if (this.state === STATE_RUNNING) {
+      this.ground.update(dt, this.speed);
 
-    this.clouds.forEach((cloud) => cloud.update(dt, this.speed));
-    this.clouds = this.clouds.filter((cloud) => !cloud.isOffscreen());
-    if (this.clouds.length < 3) {
-      this.clouds.push(new Cloud(WIDTH + Math.random() * 100, 15 + Math.random() * 40));
+      this.clouds.forEach((cloud) => cloud.update(dt, this.speed));
+      this.clouds = this.clouds.filter((cloud) => !cloud.isOffscreen());
+      if (this.clouds.length < 3) {
+        this.clouds.push(new Cloud(WIDTH + Math.random() * 100, 15 + Math.random() * 40));
+      }
+
+      this.dino.update(dt, true);
     }
+  }
+
+  handleKeyDown(e) {
+    if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+      e.preventDefault();
+    }
+
+    if (e.code === 'ArrowDown') {
+      this.dino.duck(true);
+      return;
+    }
+
+    if (e.code !== 'Space' && e.code !== 'ArrowUp') {
+      return;
+    }
+
+    if (this.state === STATE_WAITING) {
+      this.start();
+    } else if (this.state === STATE_RUNNING) {
+      this.dino.jump();
+    } else if (this.state === STATE_GAMEOVER) {
+      this.restart();
+    }
+  }
+
+  handleKeyUp(e) {
+    if (e.code === 'ArrowDown') {
+      this.dino.duck(false);
+    }
+  }
+
+  start() {
+    this.state = STATE_RUNNING;
+  }
+
+  restart() {
+    this.dino.reset();
+    this.state = STATE_RUNNING;
   }
 
   draw() {
@@ -302,6 +346,14 @@ class Game {
     this.clouds.forEach((cloud) => cloud.draw(ctx, this.isNight));
     this.ground.draw(ctx, this.isNight);
     this.dino.draw(ctx, this.isNight);
+
+    if (this.state === STATE_WAITING) {
+      ctx.fillStyle = this.isNight ? '#ffffff' : '#535353';
+      ctx.font = '12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Press Space or Tap to Start', WIDTH / 2, 40);
+      ctx.textAlign = 'left';
+    }
   }
 }
 
