@@ -427,6 +427,8 @@ class Game {
     this.loop = this.loop.bind(this);
     window.addEventListener('keydown', (e) => this.handleKeyDown(e));
     window.addEventListener('keyup', (e) => this.handleKeyUp(e));
+    this.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e), { passive: false });
+    this.canvas.addEventListener('touchend', (e) => this.handleTouchEnd(e), { passive: false });
   }
 
   init() {
@@ -535,6 +537,35 @@ class Game {
     if (e.code === 'ArrowDown' && this.state === STATE_RUNNING) {
       this.dino.duck(false);
     }
+  }
+
+  handleTouchStart(e) {
+    e.preventDefault();
+    this.sound.ensureContext();
+
+    if (this.state === STATE_WAITING) {
+      this.start();
+      return;
+    }
+    if (this.state === STATE_GAMEOVER) {
+      this.restart();
+      return;
+    }
+
+    const touch = e.touches[0];
+    const rect = this.canvas.getBoundingClientRect();
+    const relativeY = (touch.clientY - rect.top) / rect.height;
+
+    if (relativeY > 0.6) {
+      this.dino.duck(true);
+    } else if (this.dino.jump()) {
+      this.sound.playJump();
+    }
+  }
+
+  handleTouchEnd(e) {
+    e.preventDefault();
+    this.dino.duck(false);
   }
 
   start() {
